@@ -35,6 +35,7 @@ export function Knob({ minutes, onClick }) {
   const deg = Math.round(((minutes ?? 420) - 420) / 900 * 270 - 135);
   return (
     <button type="button" className="knob" aria-label="Back to now" onClick={onClick}>
+      <div className="cap" />
       <div className="turn" style={{ transform: `rotate(${deg}deg)` }}>
         <div className="groove" /><div className="pip" />
       </div>

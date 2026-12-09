@@ -122,6 +122,7 @@ export default function App() {
 
   return (
     <div className="device">
+      <span className="screw tl" /><span className="screw tr" /><span className="screw bl" /><span className="screw br" />
       <div className="top">
         <div className="brand"><b>my week</b><span>mk-01</span></div>
         <div className="top-right">
