@@ -4,7 +4,7 @@ A small installable app with three channels: **I classes**, **II mess** and **II
 It reads the weekly timetable and mess menu emails from your GLIM Gmail, and keeps your assignment deadlines.
 
 ```
-phone / laptop  ──►  Vercel (this repo)
+phone / laptop  ──►  Vercel (your copy of this repo)
                       ├─ the app (React + Vite, installable, works offline)
                       └─ /api   sync: Gmail API ──► parse .xlsx / .pdf ──► Supabase
                                 data, assignments: Supabase only (fast)
@@ -14,72 +14,101 @@ phone / laptop  ──►  Vercel (this repo)
 - Gmail is only read when you press **sync**. Emails that were already read are skipped, so a sync with nothing new is quick.
 - The app keeps the last 3 timetable and menu emails and shows the one whose dates cover the day you pick. Next week's shows up under **next wk** until its Monday.
 
-## 1. Run it locally
+Everyone runs their own copy: your own database, your own Google sign-in, your own Vercel link. Nothing is shared with whoever made the repo. Setup takes about 30 minutes and everything used here is free.
 
-```
-npm install
-npm run test:parse                       # parses the samples in test/fixtures
-npm run test:parse -- "C:\path\to\real timetable.xlsx"
-```
+## What you need
 
-The mess sample is a real menu PDF. The timetable sample is made-up data in the real layout, so try a real timetable file once.
+- Your GLIM Google account (the one that gets the timetable and mess emails)
+- A GitHub account
+- A free [Supabase](https://supabase.com) account
+- A free [Vercel](https://vercel.com) account (sign in with GitHub)
 
-## 2. Supabase (database)
+## 1. Get your own copy of the code
 
-1. Create a free project at supabase.com.
-2. SQL editor: paste `supabase/schema.sql` and run it.
-3. Project Settings > API: copy the **Project URL** and the **service_role** key.
+On GitHub, open this repo and press **Fork** (or **Use this template** if you see it). Keep your copy **private**.
 
-## 3. Google (one-time sign-in)
+If the emails you get come from a different mailing list than `pgdm28c@greatlakes.edu.in`, open `lib/config.js` in your copy and change the two search strings to match. You can test a search by pasting it into the Gmail search bar first.
 
-You already made the `my-week` Cloud project (Internal, Gmail API on, a Web client with
-`https://developers.google.com/oauthplayground` as a redirect URI). Now get a refresh token:
+## 2. Supabase (the database)
 
-1. Open https://developers.google.com/oauthxplayground
-2. Gear icon (top right): tick **Use your own OAuth credentials**, paste the client ID and secret.
-3. Left panel, "Input your own scopes": `https://www.googleapis.com/auth/gmail.readonly`, then **Authorize APIs**.
+1. Create a new project at supabase.com. Any name and region.
+2. Open **SQL Editor**, paste everything in `supabase/schema.sql`, and press **Run**.
+3. Open **Project Settings > API** and copy two things:
+   - **Project URL**, which becomes `SUPABASE_URL`
+   - the **service_role** key (under "Project API keys", press reveal), which becomes `SUPABASE_SERVICE_ROLE_KEY`
+
+The service_role key can read and change everything in your database, so keep it private. It only goes into Vercel.
+
+## 3. Google (lets the app read your mail)
+
+### 3a. Make a Google Cloud project
+
+1. Go to [console.cloud.google.com](https://console.cloud.google.com), signed in with your GLIM account.
+2. Create a new project, for example `my-week`.
+3. **APIs & Services > Library**: search **Gmail API** and press **Enable**.
+4. **APIs & Services > OAuth consent screen**: user type **Internal**, app name `my week`, your email for the contact fields. Save.
+5. **APIs & Services > Credentials > Create credentials > OAuth client ID**:
+   - Application type: **Web application**
+   - Authorised redirect URIs: add `https://developers.google.com/oauthplayground`
+   - Create, then copy the **Client ID** (`GOOGLE_CLIENT_ID`) and **Client secret** (`GOOGLE_CLIENT_SECRET`).
+
+### 3b. Get a refresh token
+
+1. Open [developers.google.com/oauthplayground](https://developers.google.com/oauthplayground).
+2. Gear icon (top right): tick **Use your own OAuth credentials** and paste your client ID and secret.
+3. In the left panel, under "Input your own scopes", type `https://www.googleapis.com/auth/gmail.readonly` and press **Authorize APIs**.
 4. Sign in with your GLIM account and allow it.
-5. **Exchange authorization code for tokens**. Copy the **Refresh token**.
+5. Press **Exchange authorization code for tokens** and copy the **Refresh token** (`GOOGLE_REFRESH_TOKEN`).
 
-Keep the client secret and refresh token private: together they can read your mail. They only ever go into Vercel's environment variables, never into the code.
+The app can only read mail, never send or delete. Still, the client secret and refresh token together can read your inbox, so keep them private. They only go into Vercel, never into the code or a message.
 
-## 4. GitHub
+## 4. Vercel (puts it online)
 
-Create an empty **private** repo called `my-week` on github.com (no README), then in this folder:
+1. vercel.com > **Add New > Project** > import your copy of `my-week`. Framework: Vite (detected on its own).
+2. Under **Environment Variables**, add these five:
 
-```
-git init
-git add .
-git commit -m "my week: first version"
-git branch -M main
-git remote add origin https://github.com/<your-username>/my-week.git
-git push -u origin main
-```
+   | Name | Value from |
+   |---|---|
+   | `GOOGLE_CLIENT_ID` | step 3a |
+   | `GOOGLE_CLIENT_SECRET` | step 3a |
+   | `GOOGLE_REFRESH_TOKEN` | step 3b |
+   | `SUPABASE_URL` | step 2 |
+   | `SUPABASE_SERVICE_ROLE_KEY` | step 2 |
 
-## 5. Vercel
+3. Press **Deploy**. From now on, every push to your copy deploys again.
 
-1. vercel.com > Add New > Project > import `my-week`. Framework: Vite (detected).
-2. Environment Variables: add everything in `.env.example`.
-3. Deploy. Every `git push` deploys again.
+## 5. On your phone
 
-## 6. On your phone
+1. Open your Vercel link and press **sync**. The first sync takes a few seconds.
+2. Install it:
+   - Android, Chrome: menu ⋮ > **Install app**
+   - iPhone, Safari: Share > **Add to Home Screen**
+3. If you're not in section 1, tap **change** at the bottom of the classes list to pick yours.
 
-1. Open your Vercel link, paste your `APP_KEY`, press **connect**, then **sync**.
-2. Install it: Android Chrome > menu > **Install app**. iPhone Safari > Share > **Add to Home Screen**.
+Keep your Vercel link to yourself. Anyone who has it can see your timetable, menu and assignments, and press sync (they still can't see your emails).
 
 ## Changing things
 
 | What | Where |
 |---|---|
-| Mess timings (not in the PDF) | `src/config.js` |
-| Which emails are read | `lib/config.js` (Gmail search strings) |
 | Your section | tap **change** at the bottom of the classes list |
+| Which emails are read | `lib/config.js` (Gmail search strings) |
+| Mess timings (not in the PDF) | `src/config.js` |
 | Colours, keys, sizes | `src/styles.css` |
 
-Local development with the API: `npx vercel link`, `npx vercel env pull .env.local`, then `npx vercel dev`.
+## Running it on a computer (optional)
+
+```
+npm install
+npm run test:parse                       # parses the samples in test/fixtures
+npm run test:parse -- "C:\path\to\a real timetable.xlsx"
+```
+
+To run the whole thing locally with the API: `npx vercel link`, `npx vercel env pull .env.local`, then `npx vercel dev`. `.env.local` holds your keys and is never committed.
 
 ## If something goes wrong
 
-- **"The app key is wrong"**: the key on the phone doesn't match `APP_KEY` in Vercel.
-- **"Google sign-in failed"**: the refresh token was revoked. Do step 3 again and update `GOOGLE_REFRESH_TOKEN`.
+- **"Google sign-in failed"** when syncing: the refresh token expired or was revoked. Do step 3b again and replace `GOOGLE_REFRESH_TOKEN` in Vercel, then redeploy.
+- **Sync finds nothing**: paste the search strings from `lib/config.js` into Gmail. If Gmail finds nothing either, change them to match your emails.
 - **A menu or timetable looks off**: download the attachment and run `npm run test:parse -- <file>` to see what the parser reads.
+- **Something else**: in Vercel, open the project > **Logs** and press sync again to see the error.
