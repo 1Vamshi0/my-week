@@ -35,7 +35,7 @@ The mess sample is a real menu PDF. The timetable sample is made-up data in the 
 You already made the `my-week` Cloud project (Internal, Gmail API on, a Web client with
 `https://developers.google.com/oauthplayground` as a redirect URI). Now get a refresh token:
 
-1. Open https://developers.google.com/oauthplayground
+1. Open https://developers.google.com/oauthxplayground
 2. Gear icon (top right): tick **Use your own OAuth credentials**, paste the client ID and secret.
 3. Left panel, "Input your own scopes": `https://www.googleapis.com/auth/gmail.readonly`, then **Authorize APIs**.
 4. Sign in with your GLIM account and allow it.

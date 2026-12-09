@@ -1,16 +1,15 @@
 import { store } from './store.js';
 
 async function call(path, opts = {}) {
-  const key = store.key();
-  if (!key) throw new Error('Add your app key first');
+  const key = store.key();   /* only used if you ever turn APP_KEY on */
   let res;
   try {
-    res = await fetch('/api/' + path, { ...opts, headers: { 'Content-Type': 'application/json', 'x-app-key': key, ...(opts.headers || {}) } });
+    res = await fetch('/api/' + path, { ...opts, headers: { 'Content-Type': 'application/json', ...(key ? { 'x-app-key': key } : {}), ...(opts.headers || {}) } });
   } catch {
     throw new Error("You're offline. Showing the saved copy.");
   }
   const body = await res.json().catch(() => ({}));
-  if (res.status === 401) throw new Error('The app key is wrong. Check APP_KEY in Vercel.');
+  if (res.status === 401) throw new Error('The server asks for an app key (APP_KEY is set in Vercel). Remove it there to keep the app open.');
   if (!res.ok) throw new Error(body.error || 'Server error ' + res.status);
   return body;
 }

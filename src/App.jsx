@@ -25,7 +25,6 @@ function useClock() {
 
 export default function App() {
   const now = useClock();
-  const [key, setKey] = useState(store.key());
   const [data, setData] = useState(store.data());
   const [prefs, setPrefsState] = useState(store.prefs());
   const [ch, setCh] = useState('tt');
@@ -39,7 +38,6 @@ export default function App() {
   const [form, setForm] = useState({ name: '', date: isoDate(addDays(new Date(), 2)), time: '23:59' });
   const [formError, setFormError] = useState('');
   const [going, setGoing] = useState([]);
-  const [keyDraft, setKeyDraft] = useState('');
   const toastTimer = useRef();
 
   const setPrefs = p => { const v = { ...prefs, ...p }; setPrefsState(v); store.setPrefs(v); };
@@ -49,9 +47,8 @@ export default function App() {
 
   /* On open: show the saved copy straight away, then quietly fetch the latest from the database. */
   useEffect(() => {
-    if (!key) return;
     api.data().then(save).catch(e => say(e.message));
-  }, [key]);
+  }, []);
 
   const today = isoDate(now);
   const nowMin = minutesOf(now) + offset;
@@ -122,23 +119,6 @@ export default function App() {
     : shortDay(dateObj) + ' ' + dayMonth(dateObj) + (isToday ? ', ' + clock12(((nowMin % 1440) + 1440) % 1440) : '');
 
   const syncedAt = data?.lastSync?.at ? new Date(data.lastSync.at) : null;
-
-  if (!key) {
-    return (
-      <div className="device">
-        <div className="top"><div className="brand"><b>my week</b><span>mk-01</span></div></div>
-        <div className="bezel"><div className="screen">
-          <div className="meta"><span>setup</span></div>
-          <div className="setup form">
-            <h2>Connect</h2>
-            <p>Paste the APP_KEY you set in Vercel. It stays on this device.</p>
-            <label>app key<input type="password" value={keyDraft} onChange={e => setKeyDraft(e.target.value)} autoComplete="off" /></label>
-            <button type="button" className="key orange big-key" onClick={() => { if (keyDraft.trim()) { store.setKey(keyDraft.trim()); setKey(keyDraft.trim()); } }}>connect</button>
-          </div>
-        </div></div>
-      </div>
-    );
-  }
 
   return (
     <div className="device">
