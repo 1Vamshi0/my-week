@@ -31,14 +31,23 @@ export function Ruler({ minutes }) {
   );
 }
 
-export function Knob({ minutes, onClick }) {
-  const deg = Math.round(((minutes ?? 420) - 420) / 900 * 270 - 135);
+/*
+ * From Uiverse.io by csemszepp - https://uiverse.io/csemszepp/witty-fly-56
+ * MIT License, Copyright (c) codepen.io/ykadosh/pen/jOwjmJe
+ *
+ * Used as the sound switch. Checked = sound on (the orange window shows).
+ * Class names are prefixed snd- so they don't clash with the rest of the app.
+ */
+export function SoundSwitch({ on, onChange, label = 'Click sound' }) {
   return (
-    <button type="button" className="knob" aria-label="Back to now" onClick={onClick}>
-      <div className="cap" />
-      <div className="turn" style={{ transform: `rotate(${deg}deg)` }}>
-        <div className="groove" /><div className="pip" />
-      </div>
-    </button>
+    <span className="snd-container">
+      <label className="snd-switch">
+        <input className="snd-toggle" type="checkbox" checked={on} onChange={e => onChange(e.target.checked)} aria-label={label} />
+        <div className="snd-indicator snd-left" />
+        <div className="snd-indicator snd-right" />
+        <div className="snd-button" />
+      </label>
+    </span>
   );
 }
+

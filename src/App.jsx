@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pill, Knob } from './components/controls.jsx';
+import { SoundSwitch } from './components/controls.jsx';
+import Dial from './components/Dial.jsx';
 import Classes from './channels/Classes.jsx';
 import Mess from './channels/Mess.jsx';
 import Due from './channels/Due.jsx';
@@ -9,6 +10,20 @@ import { store } from './lib/store.js';
 import { click } from './lib/feel.js';
 import { coverFor, hasWeek } from './lib/weeks.js';
 import { addDays, clock12, dayMonth, isoDate, minutesOf, mondayOf, shortDay } from './lib/time.js';
+
+/* Knob scales: 7 am to 10 pm over 270 degrees in 30-minute steps; four meal positions. */
+const timeAngle = m => -135 + (Math.max(420, Math.min(1320, m)) - 420) / 900 * 270;
+const TIME_DETENTS = Array.from({ length: 31 }, (_, i) => -135 + i * 9);
+const TIME_TICKS = TIME_DETENTS.map((a, i) => ({ a, major: i % 6 === 0 }));
+const TIME_LABELS = [7, 10, 13, 16, 19, 22].map((h, i) => ({ a: -135 + i * 54, text: String(h) }));
+/* Each day key clicks a step higher, mon to sun, so a swipe across the row plays a little scale. */
+const DAY_NOTES = [1047, 1175, 1319, 1568, 1760, 2093, 2349];
+function classCount(timetables, iso, section) {
+  const day = coverFor(timetables, iso)?.data.days.find(x => x.date === iso);
+  if (!day) return null;
+  return (day.sections?.[section]?.classes || []).filter(c => !c.isEvent).length;
+}
+const MEAL_DETENTS = [-75, -25, 25, 75];
 
 const CHANNELS = [{ id: 'tt', n: 'I', label: 'classes' }, { id: 'mess', n: 'II', label: 'mess' }, { id: 'due', n: 'III', label: 'due' }];
 
@@ -28,7 +43,7 @@ export default function App() {
   const [data, setData] = useState(store.data());
   const [prefs, setPrefsState] = useState(store.prefs());
   const [ch, setCh] = useState('tt');
-  const [offset, setOffset] = useState(0);               /* dial: minutes away from now */
+  const [scrub, setScrub] = useState(null);             /* knob: a chosen time (minutes), or null for now */
   const [weekShift, setWeekShift] = useState(0);         /* 0 = this week, 1 = next week */
   const [date, setDate] = useState(isoDate(new Date()));
   const [meal, setMeal] = useState(null);
@@ -51,8 +66,10 @@ export default function App() {
   }, []);
 
   const today = isoDate(now);
-  const nowMin = minutesOf(now) + offset;
+  const realMin = minutesOf(now);
   const isToday = date === today;
+  const nowMin = realMin;                                 /* mess always uses the real time */
+  const viewMin = scrub ?? (isToday ? realMin : null);    /* classes: the knob's time, or now */
 
   const monday = addDays(mondayOf(now), 7 * weekShift);
   const weekDates = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
@@ -65,7 +82,8 @@ export default function App() {
   const menuDay = menu?.data.days.find(d => d.date === date) || null;
   const section = prefs.section || DEFAULT_SECTION;
 
-  const currentMeal = Math.max(0, MEALS.findIndex(m => (isToday ? nowMin : 0) < m.end));
+  const found = MEALS.findIndex(m => (isToday ? nowMin : 0) < m.end);
+  const currentMeal = found < 0 ? MEALS.length - 1 : found;
   const mealIdx = meal ?? (isToday ? currentMeal : 0);
 
   const assignments = data?.assignments || [];
@@ -116,7 +134,7 @@ export default function App() {
   const idx = CHANNELS.findIndex(c => c.id === ch);
   const dateObj = new Date(date + 'T00:00');
   const metaRight = ch === 'due' ? shortDay(now) + ' ' + dayMonth(now) + ', ' + clock12(minutesOf(now))
-    : shortDay(dateObj) + ' ' + dayMonth(dateObj) + (isToday ? ', ' + clock12(((nowMin % 1440) + 1440) % 1440) : '');
+    : shortDay(dateObj) + ' ' + dayMonth(dateObj) + (ch === 'tt' && viewMin != null ? ', ' + clock12(viewMin) : isToday ? ', ' + clock12(realMin) : '');
 
   const syncedAt = data?.lastSync?.at ? new Date(data.lastSync.at) : null;
 
@@ -129,7 +147,7 @@ export default function App() {
           <button type="button" className="sync-key" onClick={tap(sync, 1200)} aria-label="Sync with Gmail">
             <span className={'led' + (syncing ? ' busy' : syncedAt ? ' on' : '')} />{syncing ? 'syncing' : 'sync'}
           </button>
-          <span className="sound">sound<Pill on={prefs.sound} label="Click sound" onClick={() => setPrefs({ sound: !prefs.sound })} /></span>
+          <span className="sound">sound<SoundSwitch on={prefs.sound} onChange={v => { setPrefs({ sound: v }); click(v, 1400); }} /></span>
         </div>
       </div>
 
@@ -148,11 +166,11 @@ export default function App() {
         <div className="meta">
           <span>{CHANNELS[idx].n}, {CHANNELS[idx].label}{ch === 'tt' && week ? ', ' + section : ''}</span>
           {ch !== 'due' && (weekShift === 1
-            ? <button type="button" onClick={tap(() => { setWeekShift(0); setDate(today); setMeal(null); })}>this wk</button>
-            : nextAvailable && <button type="button" onClick={tap(() => { setWeekShift(1); setDate(isoDate(nextMon)); setMeal(null); })}>next wk</button>)}
+            ? <button type="button" onClick={tap(() => { setWeekShift(0); setDate(today); setMeal(null); setScrub(null); })}>this wk</button>
+            : nextAvailable && <button type="button" onClick={tap(() => { setWeekShift(1); setDate(isoDate(nextMon)); setMeal(null); setScrub(null); })}>next wk</button>)}
           <span>{metaRight}</span>
         </div>
-        {ch === 'tt' && <Classes week={week} day={ttDay} section={section} isToday={isToday} nowMin={nowMin} onSection={tap(cycleSection)} />}
+        {ch === 'tt' && <Classes week={week} day={ttDay} section={section} timed={viewMin != null} scrubbed={scrub != null} nowMin={viewMin ?? 0} onSection={tap(cycleSection)} />}
         {ch === 'mess' && <Mess menuDay={menuDay} mealIdx={mealIdx} isToday={isToday} nowMin={nowMin} />}
         {ch === 'due' && <Due items={assignments} nowMs={now.getTime()} going={going} onDone={markDone} adding={adding} form={form} setForm={setForm} error={formError} />}
         {toast && <div className="toast" role="status">{toast}</div>}
@@ -160,14 +178,20 @@ export default function App() {
 
       <div className="deck">
         {ch !== 'due' && (
-          <div className="days">
-            {weekDates.map(d => {
+          <div className="days" key={weekShift}>
+            {weekDates.map((d, i) => {
               const iso = isoDate(d), sel = iso === date;
+              const n = ch === 'tt' ? classCount(data?.timetables, iso, section) : null;
               return (
-                <button key={iso} type="button" aria-pressed={sel} aria-label={d.toDateString()}
-                  className={'key day' + (sel ? ' down' : '') + (iso === today ? ' today' : '')}
-                  onClick={tap(() => { setDate(iso); setMeal(null); }, 2000)}>
-                  {shortDay(d)}<i />
+                <button key={iso} type="button" aria-pressed={sel}
+                  aria-label={d.toDateString() + (n != null ? ', ' + n + (n === 1 ? ' class' : ' classes') : '')}
+                  className={'key day' + (sel ? ' down' : '') + (iso === today ? ' today' : '') + (i > 4 ? ' wkend' : '')}
+                  style={{ '--i': i }}
+                  onClick={tap(() => { setDate(iso); setMeal(null); setScrub(null); }, DAY_NOTES[i])}>
+                  {iso === today && <span className="lamp" />}
+                  <span className="pips">{n != null && Array.from({ length: Math.min(n, 6) }, (_, k) => <i key={k} />)}</span>
+                  <span className="date">{d.getDate()}</span>
+                  <b>{shortDay(d)}</b>
                 </button>
               );
             })}
@@ -176,22 +200,58 @@ export default function App() {
 
         {ch === 'tt' && (
           <div className="dial-row">
-            <button type="button" className="key step" onClick={tap(() => { setDate(today); setWeekShift(0); setOffset(o => Math.max(o - 30, 420 - minutesOf(now))); }, 1700)}>-30 min</button>
-            <Knob minutes={isToday ? nowMin : null} onClick={tap(() => { setOffset(0); setDate(today); setWeekShift(0); }, 900)} />
-            <button type="button" className="key step" onClick={tap(() => { setDate(today); setWeekShift(0); setOffset(o => Math.min(o + 30, 1320 - minutesOf(now))); }, 1700)}>+30 min</button>
+            <button type="button" className="side now-btn" aria-label="Back to now"
+              onClick={tap(() => { setScrub(null); setDate(today); setWeekShift(0); }, 1500)}>
+              <span className={'led' + (scrub == null && isToday ? ' on' : '')} />
+              <span>now</span>
+            </button>
+            <Dial
+              label="Time of day"
+              sound={prefs.sound}
+              detents={TIME_DETENTS}
+              index={scrub != null && (scrub - 420) % 30 === 0 ? (scrub - 420) / 30 : null}
+              angle={viewMin != null ? timeAngle(viewMin) : TIME_DETENTS[0]}
+              glow={scrub != null}
+              onDetent={i => setScrub(420 + 30 * i)}
+              onTap={() => { setScrub(null); setDate(today); setWeekShift(0); }}
+              onDoubleTap={() => {
+                const next = (ttDay?.sections[section]?.classes || []).find(c => !c.isEvent && c.start > (viewMin ?? -1));
+                if (next) setScrub(next.start);
+              }}
+              ticks={TIME_TICKS}
+              labels={TIME_LABELS}
+              arcs={(ttDay?.sections[section]?.classes || []).filter(c => !c.isEvent && c.start != null).map(c => ({
+                a0: timeAngle(c.start), a1: timeAngle(c.end) - 1.5, strong: viewMin != null && viewMin >= c.start && viewMin < c.end }))}
+            />
+            <div className="side right">
+              <span className="readout">{viewMin != null ? clock12(viewMin).replace(' ', '') : '--:--'}</span>
+              <span>{scrub != null ? 'tap: now' : '2x: next'}</span>
+            </div>
           </div>
         )}
 
         {ch === 'mess' && (
-          <div className="pads">
-            {MEALS.map((m, i) => {
-              const serving = isToday && nowMin >= m.start && nowMin < m.end;
-              return (
-                <button key={m.key} type="button" aria-pressed={i === mealIdx} className={'key pad' + (i === mealIdx ? ' down' : '') + (serving ? ' serving' : '')} onClick={tap(() => setMeal(i), 1500)}>
-                  <i /><b>{m.name}<small>{clock12(m.start).replace(' ', '')}</small></b>
-                </button>
-              );
-            })}
+          <div className="dial-row">
+            <div className="side">
+              <span className={'led' + (isToday && mealIdx === currentMeal && nowMin >= MEALS[mealIdx].start && nowMin < MEALS[mealIdx].end ? ' on' : '')} />
+              <span>serving</span>
+            </div>
+            <Dial
+              label="Meal"
+              sound={prefs.sound}
+              detents={MEAL_DETENTS}
+              index={mealIdx}
+              glow={meal != null}
+              onDetent={i => setMeal(i)}
+              onTap={() => setMeal(null)}
+              onDoubleTap={() => setMeal((mealIdx + 1) % MEALS.length)}
+              ticks={MEAL_DETENTS.map(a => ({ a, major: true }))}
+              labels={MEALS.map((m, i) => ({ a: MEAL_DETENTS[i], text: m.name, on: isToday && nowMin >= m.start && nowMin < m.end }))}
+            />
+            <div className="side right">
+              <span className="readout">{clock12(MEALS[mealIdx].start).replace(' ', '')}</span>
+              <span>{meal != null ? 'tap: now' : '2x: next'}</span>
+            </div>
           </div>
         )}
 

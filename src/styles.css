@@ -64,7 +64,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--orange); ou
 .brand { display: flex; align-items: baseline; gap: 8px; }
 .brand b { font-weight: 700; font-size: 19px; font-stretch: 118%; letter-spacing: -0.3px; }
 .brand span { font-family: var(--mono); font-size: 11px; color: var(--ink-soft); }
-.top-right { display: flex; align-items: center; gap: 10px; }
+.top-right { display: flex; align-items: flex-start; gap: 16px; }
 
 .sync-key { height: 34px; padding: 0 12px; border: 0; border-radius: 10px; display: flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: 11px; transition: transform .08s, box-shadow .08s;
   background: radial-gradient(120% 90% at 50% 0%, #F6F5F1 0%, #E4E3DF 55%, #D6D5D0 100%);
@@ -86,7 +86,91 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--orange); ou
 .pill.dark .thumb { top: 4px; left: 4px; background-color: #4A4B4F; background-image: repeating-conic-gradient(#57585C 0 25%, #3F4044 0 50%); }
 .pill.dark.on { background: var(--orange); }
 .pill.dark.on .thumb { left: 28px; }
-.sound { display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 0; font-family: var(--mono); font-size: 11px; color: var(--ink-soft); }
+/*
+ * From Uiverse.io by csemszepp - https://uiverse.io/csemszepp/witty-fly-56
+ * MIT License, Copyright (c) codepen.io/ykadosh/pen/jOwjmJe
+ * Scaled to the header (76px wide) and set to the body's stone hue; class names prefixed snd-.
+ */
+.snd-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  --hue: 75deg;
+  --width: 84px;                             /* 84 / 2.5 = the sync key's 34px height */
+  --duration: 0.6s;
+  --easing: cubic-bezier(1, 0, 1, 1);
+}
+.snd-toggle { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.snd-switch {
+  position: relative;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  width: var(--width);
+  height: calc(var(--width) / 2.5);
+  border-radius: var(--width);
+  box-shadow: inset 3px 3px 3px hsl(var(--hue) 4% 58%),
+    inset -3px -3px 3px hsl(var(--hue) 6% 82%);
+}
+.snd-switch:has(.snd-toggle:focus-visible) { outline: 2px solid var(--orange); outline-offset: 3px; }
+.snd-indicator {
+  position: absolute;
+  width: 40%;
+  height: 60%;
+  transition: all var(--duration) var(--easing);
+  box-shadow: inset 0 0 1px hsl(var(--hue) 20% 15% / 60%),
+    inset 0 0 1px 1px hsl(var(--hue) 20% 15% / 60%),
+    inset 0 0 2px 1px hsl(var(--hue) 20% 45% / 60%);
+}
+.snd-indicator.snd-left {
+  overflow: hidden;
+  left: 10%;
+  border-radius: 100px 0 0 100px;
+  /* the app's orange, as on the orange keys */
+  background: linear-gradient(180deg, #FFB08A 8%, #FF8A5C 28%, #FF5B1F 58%, #FF6B32 75%, #EE4E12);
+}
+.snd-indicator.snd-left::after { content: ''; position: absolute; opacity: 0.6; width: 100%; height: 100%; }
+.snd-indicator.snd-right {
+  right: 10%;
+  border-radius: 0 100px 100px 0;
+  background-image: linear-gradient(180deg, hsl(var(--hue) 6% 90%), hsl(var(--hue) 5% 62%) 60%, hsl(var(--hue) 5% 67%) 70%, hsl(var(--hue) 5% 62%));
+}
+.snd-button {
+  position: absolute;
+  z-index: 1;
+  width: 55%;
+  height: 80%;
+  left: 5%;
+  border-radius: 100px;
+  background-image: linear-gradient(160deg, hsl(var(--hue) 6% 95%) 40%, hsl(var(--hue) 5% 64%) 70%);
+  transition: all var(--duration) var(--easing);
+  box-shadow: 1px 1px 1px hsl(var(--hue) 6% 35% / 80%),
+    1px 1px 2px hsl(var(--hue) 6% 35% / 40%),
+    3px 6px 3px hsl(var(--hue) 6% 35% / 40%),
+    6px 10px 10px hsl(var(--hue) 6% 35% / 45%);
+}
+/* One dimple, centred (the original has two) */
+.snd-button::before {
+  content: '';
+  position: absolute;
+  top: 10%;
+  height: 80%;
+  aspect-ratio: 1;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 100%;
+  box-shadow: inset 1px 1px 2px hsl(var(--hue) 5% 72%);
+  background-image: linear-gradient(-50deg, hsl(var(--hue) 6% 95%) 20%, hsl(var(--hue) 5% 80%) 80%);
+}
+.snd-toggle:checked ~ .snd-button { left: 40%; }
+.snd-toggle:not(:checked) ~ .snd-indicator.snd-left,
+.snd-toggle:checked ~ .snd-indicator.snd-right {
+  box-shadow: inset 0 0 2px hsl(var(--hue) 20% 15% / 100%),
+    inset 6px 6px 3px hsl(var(--hue) 20% 15% / 100%),
+    inset 6px 6px 5px hsl(var(--hue) 20% 45% / 100%);
+}
+
+.sound { display: flex; align-items: center; height: 34px; gap: 8px; border: 0; background: none; padding: 0; font-family: var(--mono); font-size: 11px; color: var(--ink-soft); }
 
 /* Channel switch */
 .channels { position: relative; height: 58px; border-radius: 29px; padding: 5px; flex-shrink: 0;
@@ -173,7 +257,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--orange); ou
 .toast { font-size: 12px; color: var(--orange-top); margin-top: 8px; flex-shrink: 0; }
 
 /* Control deck */
-.deck { height: 200px; flex-shrink: 0; display: flex; flex-direction: column; gap: 12px; }
+.deck { height: 216px; flex-shrink: 0; display: flex; flex-direction: column; gap: 12px; padding-top: 2px; }
 .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
 .key { border: 0; border-radius: 10px; color: var(--ink); transition: transform .08s, box-shadow .08s;
   background: radial-gradient(120% 90% at 50% 0%, #F6F5F1 0%, #E4E3DF 55%, #D5D4CF 100%);
@@ -186,29 +270,60 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--orange); ou
   background: radial-gradient(120% 90% at 50% 0%, #FF7A45 0%, #FF5B1F 55%, #EE4E12 100%);
   box-shadow: inset 0 1px 0 rgba(255,190,160,.9), inset 0 -2px 3px rgba(90,20,0,.18), 0 6px 0 var(--orange-edge), 0 7px 1px rgba(0,0,0,.25), 0 13px 16px -3px rgba(0,0,0,.35); }
 .key.orange:active { transform: translateY(5px); box-shadow: inset 0 1px 0 rgba(255,190,160,.8), 0 1px 0 var(--orange-edge), 0 2px 3px rgba(0,0,0,.28); }
-.day { height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0; font-family: var(--mono); font-size: 11px; font-weight: 500; }
-.day i { width: 4px; height: 4px; border-radius: 50%; background: transparent; }
-.day.today i { background: var(--orange); }
-.day.down.today i { background: var(--on-orange); }
+/* Day keys carry info like a labelled keycap: class pips top-left, date top-right,
+   day name along the bottom, and a lit lamp on the body above today's key. */
+.day { --rest: 0px; position: relative; height: 52px; padding: 0;
+  animation: dip .42s cubic-bezier(.3,1.4,.6,1) backwards; animation-delay: calc(var(--i) * 45ms); }
+.day.down { --rest: 3px; }
+.day .pips { position: absolute; left: 7px; top: 8px; display: flex; gap: 2px; }
+.day .pips i { width: 4px; height: 4px; border-radius: 1px; background: #3A3C38; box-shadow: 0 1px 0 rgba(255,255,255,.6); }
+.day .date { position: absolute; right: 6px; top: 6px; font-family: var(--mono); font-weight: 400; font-size: 10px; line-height: 1; color: #6E706B; }
+.day b { position: absolute; left: 0; right: 0; bottom: 7px; text-align: center; font-family: var(--sans); font-weight: 800; font-size: 14px; letter-spacing: -0.4px; line-height: 1; }
+.day .lamp { position: absolute; left: 50%; top: -10px; margin-left: -3px; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--orange); box-shadow: 0 0 6px rgba(255,91,31,.8); animation: breathe 2.8s ease-in-out infinite; }
+.day.down .date { color: rgba(255,240,230,.8); }
+.day.down .pips i { background: var(--on-orange); box-shadow: none; }
+.day.wkend b { color: #5A5C58; }
+.day.down.wkend b { color: inherit; }
+@keyframes dip { 0% { transform: translateY(var(--rest)); } 35% { transform: translateY(4px); } 100% { transform: translateY(var(--rest)); } }
+@keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: .35; box-shadow: 0 0 2px rgba(255,91,31,.4); } }
 
-.dial-row { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.step { width: 88px; height: 64px; border-radius: 14px; font-family: var(--mono); font-size: 12px; }
-.knob { width: 104px; height: 104px; border-radius: 50%; border: 0; padding: 0; position: relative;
-  background: repeating-conic-gradient(#3E3F42 0 5deg, #222325 5deg 10deg);
-  box-shadow: 0 0 0 7px #9C9E99, 0 0 0 8px rgba(0,0,0,.12), 0 -1px 0 8px rgba(0,0,0,.1), 0 2px 0 8px rgba(255,255,255,.45), 0 6px 0 #18191B, 0 14px 18px rgba(0,0,0,.45); }
-.knob:active { box-shadow: 0 0 0 7px #9C9E99, 0 0 0 8px rgba(0,0,0,.12), 0 2px 0 8px rgba(255,255,255,.45), 0 3px 0 #18191B, 0 8px 12px rgba(0,0,0,.4); transform: translateY(2px); }
-.knob .cap { position: absolute; inset: 8px; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #55565A 0%, #2E2F31 48%, #1F2022 100%); box-shadow: 0 2px 3px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.14); }
-.knob .turn { position: absolute; inset: 0; transition: transform .3s cubic-bezier(.3,1.3,.6,1); }
-.knob .groove { position: absolute; left: 50%; top: 10px; bottom: 10px; width: 10px; margin-left: -5px; border-radius: 5px; background: #1F2022; box-shadow: inset 0 1px 2px rgba(0,0,0,.6), 0 1px 0 rgba(255,255,255,.06); }
-.knob .pip { position: absolute; left: 50%; top: 14px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--orange); }
+.dial-row { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.side { width: 66px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-family: var(--mono); font-size: 11px; color: var(--ink-soft); text-shadow: 0 1px 0 rgba(255,255,255,.5); }
+.side.right { align-items: flex-end; text-align: right; }
+.side .led { width: 9px; height: 9px; }
+/* The "now" LED doubles as a small button: press it to put the knob back on the current time. */
+.now-btn { border: 0; background: none; padding: 10px 12px 10px 0; margin: -10px 0; cursor: pointer; font-family: var(--mono); font-size: 11px; color: var(--ink-soft); text-align: left; -webkit-tap-highlight-color: transparent; }
+.now-btn .led { width: 14px; height: 14px; transition: transform .08s, box-shadow .08s;
+  box-shadow: inset 0 1px 1px rgba(0,0,0,.35), 0 0 0 3px #A3A5A0, 0 0 0 4px rgba(0,0,0,.12), 0 3px 4px 1px rgba(0,0,0,.25); }
+.now-btn .led.on { box-shadow: inset 0 -1px 1px rgba(0,0,0,.2), 0 0 7px rgba(255,91,31,.8), 0 0 0 3px #A3A5A0, 0 0 0 4px rgba(0,0,0,.12), 0 3px 4px 1px rgba(0,0,0,.25); }
+.now-btn:active .led { transform: translateY(1px) scale(.92); }
+.now-btn:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 8px; }
+.readout { font-size: 16px; font-weight: 600; color: var(--ink); letter-spacing: -0.3px; }
 
-.pads { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding-bottom: 6px; }
-.pad { border-radius: 14px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 11px 10px; text-align: left; }
-.pad i { width: 6px; height: 6px; border-radius: 50%; background: #A2A49F; box-shadow: inset 0 1px 1px rgba(0,0,0,.3); }
-.pad.serving i { background: var(--orange); box-shadow: 0 0 6px rgba(255,91,31,.8); }
-.pad.down.serving i { background: var(--on-orange); }
-.pad b { font-size: 13px; font-stretch: 105%; line-height: 1.2; }
-.pad small { display: block; font-family: var(--mono); font-weight: 400; font-size: 10px; }
+/* The knob: dark cap with a raised grip bar, in a recessed well, scale printed around it */
+.dial { position: relative; flex-shrink: 0; }
+.dial .scale { position: absolute; inset: 0; overflow: visible; }
+.dial .scale line { stroke: #6A6C67; stroke-width: 1.2; stroke-linecap: round; }
+.dial .scale line.major { stroke: #2E2F30; stroke-width: 1.8; }
+.dial .scale text { font-family: var(--mono); font-size: 10px; fill: #3A3C38; }
+.dial .scale text.on { fill: #9A3412; font-weight: 600; }
+.dial .scale .arc { fill: none; stroke: rgba(196,64,14,.45); stroke-width: 3; stroke-linecap: round; }
+.dial .scale .arc.strong { stroke: var(--orange); }
+.well { position: absolute; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 38%, #1C1D1F 0%, #242527 62%, #2E2F31 100%);
+  box-shadow: inset 0 7px 12px rgba(0,0,0,.7), inset 0 -1px 1px rgba(255,255,255,.08), 0 1px 0 rgba(255,255,255,.6), 0 -1px 0 rgba(0,0,0,.18); }
+.cap { position: relative; width: 86px; height: 86px; border-radius: 50%; touch-action: none; cursor: grab; outline-offset: 4px;
+  background: linear-gradient(150deg, #505155 0%, #37383B 45%, #26272A 100%);
+  box-shadow: 0 7px 12px rgba(0,0,0,.6), 0 2px 2px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.18), inset 0 -3px 5px rgba(0,0,0,.35); }
+.cap.dragging { cursor: grabbing; }
+.cap .turn { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; transition: transform .35s cubic-bezier(.3,1.35,.6,1); }
+.cap.dragging .turn { transition: transform .05s linear; }
+.cap .grip { position: absolute; left: 50%; top: 0; bottom: 0; width: 28px; margin-left: -14px;
+  background: linear-gradient(90deg, #2A2B2E 0%, #44454A 22%, #5C5D62 46%, #3B3C40 54%, #2B2C2F 100%);
+  box-shadow: 3px 0 5px rgba(0,0,0,.4), -1px 0 0 rgba(255,255,255,.07), 1px 0 0 rgba(0,0,0,.35); }
+.cap .mark { position: absolute; left: 50%; top: 7px; width: 4px; height: 17px; margin-left: -2px; border-radius: 2px; background: var(--orange); box-shadow: inset 0 1px 0 rgba(255,200,170,.6); transition: box-shadow .3s; }
+.cap .mark.glow { box-shadow: inset 0 1px 0 rgba(255,200,170,.6), 0 0 8px rgba(255,91,31,.9); }
 
 .due-deck { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-content: end; padding-bottom: 6px; }
 .due-deck .note { font-family: var(--mono); font-size: 11px; color: var(--ink-soft); align-self: center; line-height: 1.55; }

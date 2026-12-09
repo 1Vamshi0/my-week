@@ -1,7 +1,8 @@
 import { Capsule, Ruler } from '../components/controls.jsx';
-import { hm, timeLabel } from '../lib/time.js';
+import { hm, timeLabel, clock12 } from '../lib/time.js';
 
-export default function Classes({ week, day, section, isToday, nowMin, onSection }) {
+export default function Classes({ week, day, section, timed, scrubbed, nowMin, onSection }) {
+  const isToday = timed;
   if (!week) return <div className="empty"><b>No timetable for this day</b>Press sync to check your mail for the timetable.</div>;
   if (!day) return <div className="empty"><b>Not in this timetable</b>This day isn't in the timetable email.</div>;
 
@@ -17,6 +18,7 @@ export default function Classes({ week, day, section, isToday, nowMin, onSection
   else if (next) { label = 'until next class'; value = hm(next.start - nowMin); headline = next.subject; sub = (sec.room ? sec.room + ', ' : '') + 'at ' + timeLabel(next.start); pct = 100; }
   else { label = 'classes'; value = 'done'; headline = classes.length ? 'Nothing else today' : 'No classes today'; }
 
+  if (scrubbed && label) label = 'at ' + clock12(nowMin) + ', ' + label;
   const sections = week.data.sections || [];
   return (
     <>
@@ -29,7 +31,7 @@ export default function Classes({ week, day, section, isToday, nowMin, onSection
           {sub && <div className="sub">{sub}</div>}
         </div>
       </div>
-      <Ruler minutes={isToday ? nowMin : null} />
+      <Ruler minutes={timed ? nowMin : null} />
       <div className="list">
         {classes.map((c, i) => {
           const past = isToday && nowMin >= c.end, on = isToday && nowMin >= c.start && nowMin < c.end;
