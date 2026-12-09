@@ -226,17 +226,18 @@ export default function App() {
             />
             <div className="side right">
               <span className="readout">{viewMin != null ? clock12(viewMin).replace(' ', '') : '--:--'}</span>
-              <span>{scrub != null ? 'tap: now' : '2x: next'}</span>
+              <span>{scrub != null ? 'set' : viewMin != null ? 'live' : 'no time'}</span>
             </div>
           </div>
         )}
 
         {ch === 'mess' && (
           <div className="dial-row">
-            <div className="side">
-              <span className={'led' + (isToday && mealIdx === currentMeal && nowMin >= MEALS[mealIdx].start && nowMin < MEALS[mealIdx].end ? ' on' : '')} />
-              <span>serving</span>
-            </div>
+            <button type="button" className="side now-btn" aria-label="Back to now"
+              onClick={tap(() => { setMeal(null); setDate(today); setWeekShift(0); }, 1500)}>
+              <span className={'led' + (meal == null && isToday ? ' on' : '')} />
+              <span>now</span>
+            </button>
             <Dial
               label="Meal"
               sound={prefs.sound}
@@ -251,7 +252,7 @@ export default function App() {
             />
             <div className="side right">
               <span className="readout">{clock12(MEALS[mealIdx].start).replace(' ', '')}</span>
-              <span>{meal != null ? 'tap: now' : '2x: next'}</span>
+              <span>{isToday && nowMin >= MEALS[mealIdx].start && nowMin < MEALS[mealIdx].end ? 'serving' : 'opens'}</span>
             </div>
           </div>
         )}
