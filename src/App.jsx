@@ -16,8 +16,9 @@ const timeAngle = m => -135 + (Math.max(420, Math.min(1320, m)) - 420) / 900 * 2
 const TIME_DETENTS = Array.from({ length: 31 }, (_, i) => -135 + i * 9);
 const TIME_TICKS = TIME_DETENTS.map((a, i) => ({ a, major: i % 6 === 0 }));
 const TIME_LABELS = [7, 10, 13, 16, 19, 22].map((h, i) => ({ a: -135 + i * 54, text: String(h) }));
-/* Each day key clicks a step higher, mon to sun, so a swipe across the row plays a little scale. */
-const DAY_NOTES = [1047, 1175, 1319, 1568, 1760, 2093, 2349];
+/* Each day key clacks a touch higher, mon to sun: small even steps, like a row of
+   switches of slightly different sizes, not a musical scale. */
+const DAY_NOTES = [1500, 1580, 1660, 1740, 1820, 1950, 2080];
 function classCount(timetables, iso, section) {
   const day = coverFor(timetables, iso)?.data.days.find(x => x.date === iso);
   if (!day) return null;
